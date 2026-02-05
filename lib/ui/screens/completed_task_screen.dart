@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:taskmanager/ui/controllers/completed_task_screen_controller.dart';
 import 'package:taskmanager/ui/widgets/task_card.dart';
-import 'package:taskmanager/Data/models/task_model.dart';
-import 'package:taskmanager/Data/service/network_caller.dart';
-import 'package:taskmanager/Data/urls.dart';
-import 'package:taskmanager/ui/widgets/snackbar_msg.dart';
 
 class CompletedTaskListScreen extends StatefulWidget {
   const CompletedTaskListScreen({super.key});
@@ -14,14 +12,14 @@ class CompletedTaskListScreen extends StatefulWidget {
 }
 
 class _CompletedTaskListScreenState extends State<CompletedTaskListScreen> {
-  bool _isLoading = false;
-  List<TaskModel> _completedTaskList = [];
+  final CompletedTaskScreenController _Controller =
+  Get.put(CompletedTaskScreenController());
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _getCompletedTaskList();
+      _Controller.getCompletedTaskList();
     });
   }
 
@@ -30,53 +28,37 @@ class _CompletedTaskListScreenState extends State<CompletedTaskListScreen> {
     return Scaffold(
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : _completedTaskList.isEmpty
-            ? const Center(
-          child: Text(
-            'No completed tasks found',
-            style: TextStyle(fontSize: 16, color: Colors.grey),
-          ),
-        )
-            : RefreshIndicator(
-          onRefresh: _getCompletedTaskList,
-          child: ListView.builder(
-            itemCount: _completedTaskList.length,
-            itemBuilder: (context, index) {
-              return task_card(
-                taskType: TaskType.completed,
-                taskModel: _completedTaskList[index],
-                onStatusUpdate: _getCompletedTaskList,
+        child: GetBuilder<CompletedTaskScreenController>(
+          builder: (controller) {
+            if (controller.isLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            if (controller.completedTaskList.isEmpty) {
+              return const Center(
+                child: Text(
+                  'No completed tasks found',
+                  style: TextStyle(fontSize: 16, color: Colors.grey),
+                ),
               );
-            },
-          ),
+            }
+
+            return RefreshIndicator(
+              onRefresh: controller.getCompletedTaskList,
+              child: ListView.builder(
+                itemCount: controller.completedTaskList.length,
+                itemBuilder: (context, index) {
+                  return task_card(
+                    taskType: TaskType.completed,
+                    taskModel: controller.completedTaskList[index],
+                    onStatusUpdate: controller.getCompletedTaskList,
+                  );
+                },
+              ),
+            );
+          },
         ),
       ),
     );
-  }
-
-  Future<void> _getCompletedTaskList() async {
-    _isLoading = true;
-    if (mounted) setState(() {});
-
-    final response =
-    await NetworkCaller.getRequest(url: Urls.getCompletedTasksUrl);
-
-    if (response.isSuccess) {
-      List<TaskModel> list = [];
-      for (Map<String, dynamic> jsonData in response.body?['data'] ?? []) {
-        list.add(TaskModel.fromJson(jsonData));
-      }
-      _completedTaskList = list;
-    } else {
-      if (mounted) {
-        ShowSnackBar(
-            context, response.errorMessage ?? 'Failed to load completed tasks');
-      }
-    }
-
-    _isLoading = false;
-    if (mounted) setState(() {});
   }
 }

@@ -1,9 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:taskmanager/Data/models/user_model.dart';
-import 'package:taskmanager/Data/service/network_caller.dart';
-import 'package:taskmanager/Data/urls.dart';
-import 'package:taskmanager/ui/controllers/auth_controllers.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:get/get_state_manager/src/simple/get_state.dart';
+import 'package:taskmanager/ui/controllers/Sign_in_controller.dart';
 import 'package:taskmanager/ui/screens/bottom_nav_bar.dart';
 import 'package:taskmanager/ui/screens/emailinput.dart';
 import 'package:taskmanager/ui/screens/joinwithus.dart';
@@ -21,10 +21,9 @@ class SignInScreen extends StatefulWidget {
 class _SignInScreenState extends State<SignInScreen> {
   final TextEditingController _emailEditingController = TextEditingController();
   final TextEditingController _passwordEditingController =
-  TextEditingController();
+      TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-
-  bool _signInProgress = false;
+  final SignInController _signInController = SignInController();
 
   @override
   void dispose() {
@@ -125,31 +124,35 @@ class _SignInScreenState extends State<SignInScreen> {
 
   Widget _buildSignInButton() {
     return Center(
-      child: Visibility(
-        visible: !_signInProgress,
-        replacement: const CircularProgressIndicator(),
-        child: SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            icon: const Icon(
-              Icons.arrow_circle_right_outlined,
-              color: Colors.white,
-              size: 26,
-            ),
-            label: const Text(
-              "Sign In",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+      child: GetBuilder(
+          init: _signInController,
+          builder: (controller) {
+            return Visibility(
+              visible: controller.inProgress == false,
+              replacement: const CircularProgressIndicator(),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  icon: const Icon(
+                    Icons.arrow_circle_right_outlined,
+                    color: Colors.white,
+                    size: 26,
+                  ),
+                  label: const Text(
+                    "Sign In",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed: _onTapSignInButton,
+                ),
               ),
-            ),
-            onPressed: _onTapSignInButton,
-          ),
-        ),
-      ),
+            );
+          }),
     );
   }
 
@@ -179,7 +182,8 @@ class _SignInScreenState extends State<SignInScreen> {
                     color: Colors.green,
                     fontWeight: FontWeight.w700,
                   ),
-                  recognizer: TapGestureRecognizer()..onTap = _onTapSignUpButton,
+                  recognizer: TapGestureRecognizer()
+                    ..onTap = _onTapSignUpButton,
                 ),
               ],
             ),
@@ -190,6 +194,17 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   // ---------------------- Logic ----------------------
+  Future<void> _signIn() async {
+    final bool isSuccess = await _signInController.signIn(_emailEditingController.text.trim(), _passwordEditingController.text);
+    if(isSuccess){
+      Get.offAllNamed(BottomNavBar.name);
+    }else{
+      if(mounted) {
+        ShowSnackBar(context, _signInController.errormessage!);
+      }
+    }
+
+  }
 
   void _onTapSignUpButton() {
     Navigator.pushNamed(context, Joinwithus.name);
@@ -202,45 +217,6 @@ class _SignInScreenState extends State<SignInScreen> {
   void _onTapSignInButton() {
     if (_formKey.currentState!.validate()) {
       _signIn();
-    }
-  }
-
-  Future<void> _signIn() async {
-    setState(() => _signInProgress = true);
-
-    final Map<String, String> requestBody = {
-      "email": _emailEditingController.text.trim(),
-      "password": _passwordEditingController.text,
-    };
-
-    final response = await NetworkCaller.postRequest(
-      url: Urls.SignInUrl,
-      body: requestBody,
-    );
-
-    if (response.isSuccess) {
-      try {
-        final userModel = UserModel.fromJson(response.body!['data']);
-        final token = response.body!['token'] as String;
-
-        await AuthController.saveUserData(userModel, token);
-
-        if (mounted) {
-          Navigator.pushNamedAndRemoveUntil(
-            context,
-            BottomNavBar.name,
-                (route) => false,
-          );
-        }
-      } catch (e) {
-        ShowSnackBar(context, 'Invalid response format.');
-      }
-    } else {
-      ShowSnackBar(context, response.errorMessage ?? 'Sign-in failed');
-    }
-
-    if (mounted) {
-      setState(() => _signInProgress = false);
     }
   }
 }

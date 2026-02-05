@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get_navigation/src/root/get_material_app.dart';
 import 'package:taskmanager/ui/screens/Update_profile.dart';
 import 'package:taskmanager/ui/screens/add_new_task.dart';
 import 'package:taskmanager/ui/screens/bottom_nav_bar.dart';
@@ -16,7 +17,7 @@ class TaskManagerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return GetMaterialApp(
       debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey, // attach the global key here
       theme: ThemeData(

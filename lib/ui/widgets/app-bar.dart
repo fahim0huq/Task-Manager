@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:taskmanager/Data/models/user_model.dart';
 import 'package:taskmanager/ui/controllers/auth_controllers.dart';
 import 'package:taskmanager/ui/screens/Update_profile.dart';
 import 'package:taskmanager/ui/screens/sign_in_screen.dart';
